@@ -1,0 +1,9 @@
+/// Every icon in both styles, as one SVG: `blood run . > icons.svg`.
+Package {
+    name: "sheet"
+    src: "."
+    entry: "sheet.main"
+    deps: [
+        Dep { name: "icons", source: .Git { url: "https://github.com/msalexms/blood-icons", tag: "v0.1.0" } }
+    ]
+}

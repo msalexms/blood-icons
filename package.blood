@@ -1,0 +1,7 @@
+/// 43 vector icons for terminals, file browsers and editors, in two styles: the shapes to paint, at
+/// any size and colour, or SVG. Draws nothing itself.
+Package {
+    name: "icons"
+    version: "0.1.0"
+    src: "."
+}

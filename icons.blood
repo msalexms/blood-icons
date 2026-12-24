@@ -1,0 +1,221 @@
+/// Vector icons as shapes to paint, or as SVG. The drawings are in `drawings.blood`.
+namespace icons
+
+/// The side of the square that the coordinates are in.
+pub const GRID: f32 = 24.0
+
+@derive(std.Eq, Copy)
+pub enum Style {
+    /// One weight, round ends and a dot as signature.
+    Signal,
+    /// Rounder, with a colour of their own for folders, files and shells.
+    Soft,
+}
+
+pub const STYLES: [Style; 2] = [.Signal, .Soft]
+
+/// A place in the square, from its top left corner.
+@derive(Copy)
+pub struct Point {
+    x: f32,
+    y: f32,
+}
+
+pub enum Shape {
+    /// A line through these points.
+    Line { points: Vec<Point> },
+    /// The same, back to the first one.
+    Loop { points: Vec<Point> },
+    /// The inside of a loop. All of it is seen from its middle, so a fan of triangles fills it.
+    Fill { points: Vec<Point> },
+    Ring { at: Point, r: f32 },
+    /// A filled circle.
+    Dot { at: Point, r: f32 },
+    /// A rectangle with corners of radius `r`.
+    Frame { from: Point, to: Point, r: f32 },
+    /// A filled one.
+    Block { from: Point, to: Point, r: f32 },
+}
+
+pub struct Part {
+    shape: Shape,
+    /// `0xRRGGBB` when it has a colour of its own, and `.None` for yours.
+    ink: Option<u32>,
+}
+
+/// `signal` or `soft`, as for a settings file.
+pub fn Style.name(style: Style) -> str {
+    match style { .Signal => "signal", .Soft => "soft" }
+}
+
+pub fn Style.parse(name: str) -> Option<Style> {
+    for style in STYLES { if style.name() == name { return .Some(style) } }
+    .None
+}
+
+/// The icon called `name`, as in `Icon.name`.
+pub fn Icon.parse(name: str) -> Option<Icon> {
+    for icon in ALL { if icon.name() == name { return .Some(icon) } }
+    .None
+}
+
+/// How wide to draw the lines of an icon of `size`, in the same unit as `size`: never too thin to
+/// be seen in a small one.
+pub fn Style.stroke(style: Style, size: f32) -> f32 {
+    match style {
+        .Signal => std.num.clamp(size * 0.088, 1.15, 2.3),
+        .Soft => std.num.clamp(size * 0.072, 1.25, 2.0),
+    }
+}
+
+/// What to paint, in this order.
+pub fn Icon.parts(icon: Icon, style: Style) -> Vec<Part> {
+    let out: Vec<Part> = []
+    let ink: Option<u32> = .None
+    let drawing: str = match style { .Signal => signal(icon), .Soft => soft(icon) }
+    for raw in drawing.split(";") {
+        let words: Vec<str> = raw.trim().split(" ")
+        let kind: str = words[0].clone()
+        if kind == "#" {
+            ink = .Some(colour(words[1]))
+            continue
+        }
+        let points: Vec<Point> = []
+        for i in 1..words.len() { if words[i].contains(",") { points.push(point(words[i])) } }
+        let r: f32 = 0.0
+        for i in 1..words.len() { if !words[i].contains(",") { r = number(words[i]) } }
+        let shape: Shape = match kind {
+            "P" => .Loop { points: move points },
+            "F" => .Fill { points: move points },
+            "O" => .Ring { at: points[0], r },
+            "N" => .Dot { at: points[0], r },
+            "A" => .Line { points: arc(points[0], r, points[1].x, points[1].y) },
+            "R" => .Frame { from: points[0], to: points[1], r },
+            "T" => .Block { from: points[0], to: points[1], r },
+            _ => .Line { points: move points },
+        }
+        out.push(Part { shape: move shape, ink })
+    }
+    out
+}
+
+/// Whether the part is painted inside, and not along its edge.
+pub fn Part.filled(part: Part) -> bool {
+    part.shape is .Fill { .. } || part.shape is .Dot { .. } || part.shape is .Block { .. }
+}
+
+/// The edge of the part as points, for who can only draw lines and triangles. That of everything but
+/// a `Line` ends where it starts.
+pub fn Part.outline(part: Part) -> Vec<Point> {
+    match part.shape {
+        .Line { points } => points.clone(),
+        .Loop { points } | .Fill { points } => {
+            let out: Vec<Point> = points.clone()
+            out.push(points[0])
+            out
+        }
+        .Ring { at, r } | .Dot { at, r } => arc(at, r, 0.0, 360.0),
+        .Frame { from, to, r } | .Block { from, to, r } => {
+            let out: Vec<Point> = []
+            // Clockwise, each corner after the one before.
+            let corners: [(f32, f32, f32); 4] = [
+                (from.x + r, from.y + r, 180.0), (to.x - r, from.y + r, 270.0), (to.x - r, to.y - r, 0.0), (from.x + r, to.y - r, 90.0),
+            ]
+            for c in corners {
+                for i in 0..5u64 { out.push(around(c.0, c.1, r, c.2 + i.to_f32() * 22.5)) }
+            }
+            out.push(out[0])
+            out
+        }
+    }
+}
+
+/// The icon as an SVG file of `size` pixels. `tint` is a CSS colour, such as `#d0d0d0` or
+/// `currentColor`: it is written as it is, so it has to be yours.
+pub fn Icon.svg(icon: Icon, style: Style, size: u64, tint: str) -> str {
+    // The width of the lines is for that size, and the coordinates for the square of 24.
+    let width: f32 = style.stroke(size.to_f32()) * GRID / std.num.max(size.to_f32(), 1.0)
+    let out: str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$size\" height=\"$size\" viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"${short(width)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\">"
+    for part in icon.parts(style) {
+        let ink: str = match part.ink { .Some(rgb) => css(rgb), .None => tint.clone() }
+        let paint: str = if part.filled() { "fill=\"$ink\"" } else { "stroke=\"$ink\"" }
+        out.push(match part.shape {
+            .Line { points } => "<polyline points=\"${listed(points.view_of())}\" $paint/>",
+            .Loop { points } | .Fill { points } => "<polygon points=\"${listed(points.view_of())}\" $paint/>",
+            .Ring { at, r } | .Dot { at, r } => "<circle cx=\"${short(at.x)}\" cy=\"${short(at.y)}\" r=\"${short(r)}\" $paint/>",
+            .Frame { from, to, r } | .Block { from, to, r } => "<rect x=\"${short(from.x)}\" y=\"${short(from.y)}\" width=\"${short(to.x - from.x)}\" height=\"${short(to.y - from.y)}\" rx=\"${short(r)}\" $paint/>",
+        })
+    }
+    out.push("</svg>")
+    out
+}
+
+priv fn around(x: f32, y: f32, r: f32, degrees: f32) -> Point {
+    let a: f32 = degrees * 3.1415927 / 180.0
+    Point { x: x + r * std.f32.cos(a), y: y + r * std.f32.sin(a) }
+}
+
+/// From `a` to `b` degrees, clockwise from the right.
+priv fn arc(at: Point, r: f32, a: f32, b: f32) -> Vec<Point> {
+    let out: Vec<Point> = []
+    for i in 0..21u64 { out.push(around(at.x, at.y, r, a + (b - a) * i.to_f32() / 20.0)) }
+    out
+}
+
+/// `-12.34`. The drawings are ours, so there is nothing else to expect.
+priv fn number(text: str) -> f32 {
+    let n: f32 = 0.0
+    let unit: f32 = 0.0
+    let below: bool = false
+    for i in 0..text.len() {
+        let b: u8 = text.byte(i)
+        if b == '-' {
+            below = true
+        } else if b == '.' {
+            unit = 1.0
+        } else {
+            n = n * 10.0 + (b - '0').to_u64().to_f32()
+            unit *= 10.0
+        }
+    }
+    let size: f32 = if unit > 0.0 { n / unit } else { n }
+    if below { 0.0 - size } else { size }
+}
+
+priv fn point(text: str) -> Point {
+    let both: Vec<str> = text.split(",")
+    Point { x: number(both[0]), y: number(both[1]) }
+}
+
+priv fn colour(text: str) -> u32 {
+    let n: u32 = 0
+    for i in 0..text.len() {
+        let b: u8 = text.byte(i)
+        n = n * 16 + (if b <= '9' { b - '0' } else { b - 'A' + 10 }).to_u32()
+    }
+    n
+}
+
+priv fn css(rgb: u32) -> str {
+    let digits: str = "0123456789abcdef"
+    let out: str = "#"
+    for i in 0..6u32 {
+        let d: u64 = ((rgb >> (20 - i * 4)) & 15).to_u64()
+        out.push(digits[d..d + 1].clone())
+    }
+    out
+}
+
+/// With two decimals at most.
+priv fn short(v: f32) -> str {
+    let n: u64 = (std.f32.abs(v) * 100.0 + 0.5).to_u64()
+    let sign: str = if v < 0.0 && n > 0 { "-" } else { "" }
+    let rest: u64 = n % 100
+    if rest == 0 { "$sign${n / 100}" } else if rest % 10 == 0 { "$sign${n / 100}.${rest / 10}" } else { "$sign${n / 100}.${rest / 10}${rest % 10}" }
+}
+
+priv fn listed(points: [Point]) -> str {
+    let out: Vec<str> = []
+    for p in points { out.push("${short(p.x)},${short(p.y)}") }
+    std.text.join(out, " ")
+}

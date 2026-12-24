@@ -1,0 +1,57 @@
+namespace icons
+
+test "every drawing stays inside its square, in both styles" {
+    for style in STYLES {
+        for icon in ALL {
+            let parts: Vec<Part> = icon.parts(style)
+            assert !parts.is_empty()
+            for part in parts {
+                let edge: Vec<Point> = part.outline()
+                assert edge.len() >= 2
+                for p in edge { assert p.x >= 1.0 && p.x <= 23.0 && p.y >= 1.0 && p.y <= 23.0 }
+            }
+        }
+    }
+}
+
+test "names are unique and are read back" {
+    for i in 0..ALL.len() {
+        let .Some(again) = Icon.parse(ALL[i].name()) else {
+            assert false
+            return
+        }
+        assert again == ALL[i]
+    }
+    assert Icon.parse("nope").is_none() && Style.parse("").is_none()
+    assert Style.parse("soft") == .Some(Style.Soft)
+}
+
+test "an edge closes, and that of a line does not" {
+    for part in Icon.Server.parts(.Signal) {
+        let edge: Vec<Point> = part.outline()
+        let first: Point = edge[0]
+        let last: Point = edge[edge.len() - 1]
+        let closed: bool = std.f32.abs(first.x - last.x) < 0.01 && std.f32.abs(first.y - last.y) < 0.01
+        assert closed != (part.shape is .Line { .. })
+    }
+}
+
+test "only the soft style has colours of its own" {
+    for icon in ALL { for part in icon.parts(.Signal) { assert part.ink.is_none() } }
+    assert Icon.Folder.parts(.Soft)[0].ink == .Some(0x5AA7FFu32)
+    assert Icon.Plus.parts(.Soft)[0].ink.is_none()
+    let tile: Vec<Part> = Icon.PowerShell.parts(.Soft)
+    assert tile[0].filled() && tile[0].ink == .Some(0x1F6FE5u32) && tile[1].ink == .Some(0xFFFFFFu32)
+}
+
+test "SVG" {
+    assert Icon.Plus.svg(.Signal, 24, "currentColor") == "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"2.11\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><polyline points=\"12,5 12,19\" stroke=\"currentColor\"/><polyline points=\"5,12 19,12\" stroke=\"currentColor\"/></svg>"
+    let folder: str = Icon.Folder.svg(.Soft, 16, "#fff")
+    assert folder.contains("#5aa7ff") && !folder.contains("#fff")
+    assert Icon.Robot.svg(.Signal, 0, "red").contains("<rect x=\"5.5\" y=\"8\" width=\"13\" height=\"11\" rx=\"3\" stroke=\"red\"/>")
+}
+
+test "lines are never too thin nor too thick" {
+    assert Style.Signal.stroke(8.0) == 1.15 && Style.Signal.stroke(100.0) == 2.3
+    assert Style.Soft.stroke(8.0) == 1.25 && Style.Soft.stroke(100.0) == 2.0
+}
