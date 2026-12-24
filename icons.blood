@@ -4,7 +4,7 @@ namespace icons
 /// The side of the square that the coordinates are in.
 pub const GRID: f32 = 24.0
 
-@derive(std.Eq, Copy)
+@derive(std.Eq, std.Show, Copy)
 pub enum Style {
     /// One weight, round ends and a dot as signature.
     Signal,
@@ -15,12 +15,13 @@ pub enum Style {
 pub const STYLES: [Style; 2] = [.Signal, .Soft]
 
 /// A place in the square, from its top left corner.
-@derive(Copy)
+@derive(std.Eq, std.Show, Copy)
 pub struct Point {
     x: f32,
     y: f32,
 }
 
+@derive(std.Eq, std.Show)
 pub enum Shape {
     /// A line through these points.
     Line { points: Vec<Point> },
@@ -37,6 +38,7 @@ pub enum Shape {
     Block { from: Point, to: Point, r: f32 },
 }
 
+@derive(std.Eq, std.Show)
 pub struct Part {
     shape: Shape,
     /// `0xRRGGBB` when it has a colour of its own, and `.None` for yours.

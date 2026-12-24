@@ -9,7 +9,7 @@
 namespace icons
 
 /// What there is, by what it shows.
-@derive(std.Eq, Copy)
+@derive(std.Eq, std.Show, Copy)
 pub enum Icon {
     Plus,
     Home,
