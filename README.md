@@ -1,12 +1,27 @@
+<p align="center"><img src=".github/header.svg" alt="blood-icons: Vector icons as shapes to paint or as SVG" width="100%"></p>
+
 # blood-icons
 
-**Vector icons for Blood apps.** 43 icons for terminals, file browsers and editors, in two styles. You get the shapes to paint at any size and colour, or an SVG. It draws nothing itself. No dependencies, no I/O.
+[![CI](https://github.com/msalexms/blood-icons/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/msalexms/blood-icons/actions/workflows/test.yml) [![Release](https://img.shields.io/github/v/release/msalexms/blood-icons?color=d3202f)](https://github.com/msalexms/blood-icons/releases) ![Blood 0.0.19](https://img.shields.io/badge/Blood-0.0.19-d3202f) ![Platforms](https://img.shields.io/badge/platform-Linux%20%7C%20Windows-grey) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-grey)](LICENSE)
+
+**Vector icons for Blood apps: 43 icons in two styles.**
+
+For terminals, file browsers and editors. You get the shapes, to paint with your own painter at any size and colour, or an SVG file. The library draws nothing itself, has no dependencies and does no I/O.
 
 ![Every icon in both styles](icons.svg)
 
-Requires Blood 0.0.19. Blood is pre-alpha, so expect this library to change with it.
+## Features
+
+- 43 icons, each in two styles: `Signal` (one weight, with a dot as signature) and `Soft` (rounder, with its own colours for folders, files and shells).
+- Shapes (lines, loops, fills, rings, dots and rectangles) on a square of 24 by 24.
+- Any shape as points, for a painter that only draws lines and triangles.
+- SVG output with the tint you choose.
+- A stroke width for each size, never too thin to be seen in a small icon.
+- Names for icons and styles that can be read back, for settings files.
 
 ## Install
+
+Requires Blood 0.0.19. Blood is pre-alpha, so expect this library to change with it.
 
 In your `package.blood`:
 
@@ -18,15 +33,19 @@ deps: [
 
 Then run `blood pkg lock`.
 
-## Use
+## Quick start
 
-As SVG:
+An icon as an SVG file:
 
 ```blood
 let file: str = icons.Icon.Folder.svg(.Soft, 24, "currentColor")
 ```
 
-In your own painter, with lines and triangles only:
+## Guide
+
+### Painting it yourself
+
+With lines and triangles only:
 
 ```blood
 let size: f32 = 20.0
@@ -38,33 +57,49 @@ for part in icons.Icon.Server.parts(.Signal) {
 }
 ```
 
+- Coordinates are in a square of 24 by 24, from its top left corner.
+- `parts` reads the drawing each time: keep the result if you paint on every frame.
+- When a part has an `ink`, use it; otherwise use your own colour.
+
+### The picture above
+
+[`examples/sheet`](examples/sheet) writes it: `blood run . > icons.svg` in that folder.
+
 ## API
 
 | API | What it does |
 | --- | --- |
-| `Icon`, `ALL` | the icons |
-| `Icon.name`, `Icon.parse` | their names, such as `remote_folder` |
-| `Style`: `Signal`, `Soft` | one weight with a dot as signature, or rounder with some colours |
-| `Style.name`, `Style.parse` | for settings files |
-| `Icon.parts(style)` | the shapes, in the order to paint them |
-| `Part.ink` | `0xRRGGBB` when the part has a colour of its own; otherwise use yours |
-| `Part.filled`, `Part.outline` | any shape as points |
-| `Style.stroke(size)` | how wide to draw the lines |
-| `Icon.svg(style, size, tint)` | an SVG file |
+| `Icon`, `ALL` | The icons |
+| `Icon.name`, `Icon.parse` | Their names, such as `remote_folder` |
+| `Style`: `Signal`, `Soft`; `STYLES` | The two styles |
+| `Style.name`, `Style.parse` | `signal` or `soft` |
+| `Icon.parts(style)` | The shapes, in the order to paint them |
+| `Part.shape`, `Part.ink` | A `Shape`, and `0xRRGGBB` when the part has a colour of its own |
+| `Part.filled`, `Part.outline` | Whether it is painted inside, and its edge as points |
+| `Style.stroke(size)` | How wide to draw the lines |
+| `Icon.svg(style, size, tint)` | An SVG file of `size` pixels |
+| `GRID` | The side of the square of the coordinates |
 
-## Notes
+## Platforms
 
-- Coordinates are in a square of 24 by 24, from its top left corner.
-- `parts` reads the drawing each time: keep the result if you paint on every frame.
-- `svg` writes `tint` as it is. Don't pass text from others.
-- `examples/sheet` writes the picture above.
+Linux and Windows. It is plain Blood with no calls to the system; CI runs the tests on Linux.
 
-## Develop
+## Limits
+
+- `svg` writes `tint` as it is, so don't pass text that comes from others.
+
+## Development
 
 ```sh
 blood test
 ```
 
-## License
+## Related
+
+- [blood-backdrop](https://github.com/msalexms/blood-backdrop): soft coloured glows to put behind an interface.
+- [blood-highlight](https://github.com/msalexms/blood-highlight): syntax highlighting for the text of an editor.
+- [blood-settings](https://github.com/msalexms/blood-settings): settings and terminal themes as data.
+
+## Licence
 
 MIT, see [LICENSE](LICENSE).
