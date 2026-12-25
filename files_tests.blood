@@ -1,0 +1,30 @@
+namespace icons
+
+test "each kind of file is told by its name" {
+    let known: Vec<(str, FileKind)> = [
+        ("main.rs", .Code), ("deploy.sh", .Shell), (".bashrc", .Shell), ("data.json", .Data), ("app.toml", .Config), (".env.example", .Config),
+        ("docker-compose.yml", .Docker), ("Dockerfile", .Docker), ("nginx.conf", .Config), ("README.md", .Markdown), ("LICENSE", .Text), ("notes.txt", .Text),
+        ("app.log", .Log), ("app.log.1", .Log), (".bash_history", .Log), ("app.log.gz", .Archive), ("a.pdf", .Document), ("a.csv", .Table), ("a.sql", .Database),
+        ("a.PNG", .Image), ("a.mkv", .Video), ("a.flac", .Audio), ("a.dll", .Binary), ("id_ed25519", .Key), ("id_rsa.pub", .Key), (".gitignore", .Git),
+        ("/srv/x/main.py", .Code), ("C:\\x\\a.zip", .Archive), ("", .Text),
+    ]
+    for one in known { assert FileKind.of(one.0) == one.1 }
+}
+
+test "every kind has a drawing of its own inside its square" {
+    let seen: Vec<str> = []
+    for kind in FILE_KINDS {
+        for part in kind.parts() { for p in part.outline() { assert p.x >= 1.0 && p.x <= 23.0 && p.y >= 1.0 && p.y <= 23.0 } }
+        let svg: str = kind.svg(.Signal, 16, "red")
+        assert !seen.contains(svg) && !seen.contains(kind.name())
+        seen.push(svg)
+        seen.push(kind.name())
+    }
+}
+
+test "a soft body goes behind the outline" {
+    let parts: Vec<Part> = FileKind.Shell.parts()
+    assert parts[0].faint && parts[0].filled() && !parts[1].faint
+    assert FileKind.Shell.svg(.Signal, 24, "red").contains("fill=\"red\" fill-opacity=\"0.22\"")
+    assert !FileKind.Text.parts()[0].faint
+}

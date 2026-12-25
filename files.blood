@@ -1,0 +1,124 @@
+/// Icons for files by what they are. Each kind has a silhouette of its own: at the 15 points of a
+/// list, marks inside of a common sheet of paper all look the same.
+namespace icons
+
+@derive(std.Eq, std.Show, Copy)
+pub enum FileKind {
+    Text,
+    Markdown,
+    Log,
+    Code,
+    Shell,
+    Data,
+    Config,
+    Database,
+    Table,
+    Document,
+    Image,
+    Video,
+    Audio,
+    Archive,
+    Binary,
+    Key,
+    Git,
+    Docker,
+}
+
+pub const FILE_KINDS: [FileKind; 18] = [
+    .Text, .Markdown, .Log, .Code, .Shell, .Data, .Config, .Database, .Table,
+    .Document, .Image, .Video, .Audio, .Archive, .Binary, .Key, .Git, .Docker,
+]
+
+/// Such as `markdown`.
+pub fn FileKind.name(kind: FileKind) -> str {
+    match kind {
+        .Text => "text",
+        .Markdown => "markdown",
+        .Log => "log",
+        .Code => "code",
+        .Shell => "shell",
+        .Data => "data",
+        .Config => "config",
+        .Database => "database",
+        .Table => "table",
+        .Document => "document",
+        .Image => "image",
+        .Video => "video",
+        .Audio => "audio",
+        .Archive => "archive",
+        .Binary => "binary",
+        .Key => "key",
+        .Git => "git",
+        .Docker => "docker",
+    }
+}
+
+/// What the file called `name` is, by its name alone; it can come with its folder.
+pub fn FileKind.of(name: str) -> FileKind {
+    let base: str = name.trim().ascii_lower_str()
+    let from: u64 = 0
+    for i in 0..base.len() { if base.byte(i) == '/' || base.byte(i) == '\\' { from = i + 1 } }
+    base = base[from..base.len()].clone()
+    match base {
+        "dockerfile" | "containerfile" | ".dockerignore" => return .Docker,
+        "makefile" | "justfile" | "rakefile" | "gemfile" | "vagrantfile" | "procfile" | "cmakelists.txt" => return .Code,
+        "id_rsa" | "id_ed25519" | "id_ecdsa" | "id_dsa" | "authorized_keys" | "known_hosts" => return .Key,
+        "cargo.lock" | ".editorconfig" | ".env" => return .Config,
+        ".profile" | ".bash_profile" => return .Shell,
+        _ => {},
+    }
+    if base.starts_with(".git") { return .Git }
+    if base.starts_with("dockerfile.") || ((base.starts_with("docker-compose") || base.starts_with("compose.")) && base.contains(".y")) { return .Docker }
+    if base.starts_with(".env.") { return .Config }
+    // `.bashrc` and the like have no extension: the name says what they are.
+    if base.starts_with(".") && base.ends_with("rc") { return .Shell }
+    let dot: u64 = 0
+    for i in 1..base.len() { if base.byte(i) == '.' { dot = i } }
+    let ext: str = if dot == 0 { "" } else { base[dot + 1..base.len()].clone() }
+    match ext {
+        "md" | "markdown" | "mdx" => .Markdown,
+        "log" | "out" | "err" | "trace" | "history" => .Log,
+        "sh" | "bash" | "zsh" | "fish" | "ps1" | "psm1" | "psd1" | "bat" | "cmd" => .Shell,
+        "json" | "jsonc" | "json5" | "jsonl" | "xml" => .Data,
+        "yaml" | "yml" | "toml" | "ini" | "cfg" | "conf" | "env" | "properties" | "service" => .Config,
+        "sql" | "db" | "sqlite" | "sqlite3" | "mdb" => .Database,
+        "csv" | "tsv" | "xls" | "xlsx" | "ods" => .Table,
+        "pdf" | "doc" | "docx" | "odt" | "rtf" | "ppt" | "pptx" | "epub" => .Document,
+        "png" | "jpg" | "jpeg" | "gif" | "svg" | "webp" | "bmp" | "ico" | "tif" | "tiff" => .Image,
+        "mp4" | "m4v" | "mkv" | "avi" | "mov" | "webm" | "wmv" | "mpg" | "mpeg" => .Video,
+        "mp3" | "wav" | "flac" | "ogg" | "opus" | "m4a" | "aac" | "wma" => .Audio,
+        "pem" | "key" | "crt" | "cer" | "pub" | "pfx" | "p12" | "ppk" | "gpg" | "asc" => .Key,
+        "zip" | "tar" | "gz" | "gzip" | "tgz" | "bz2" | "xz" | "7z" | "rar" | "zst" | "lz4" | "cab" | "jar" | "whl" | "deb" | "rpm" => .Archive,
+        "bin" | "exe" | "dll" | "so" | "dylib" | "o" | "obj" | "a" | "lib" | "class" | "pyc" | "pyo" | "pdb" | "dmg" | "msi" | "wasm" | "dat" | "iso" | "img" => .Binary,
+        "rs" | "py" | "pyw" | "pyi" | "js" | "jsx" | "mjs" | "cjs" | "ts" | "tsx" | "c" | "h" | "cc" | "cpp" | "cxx" | "hpp" | "hh" | "go" | "java" | "kt" | "kts" | "cs" | "rb" | "php" | "pl" | "pm" | "html" | "htm" | "css" | "scss" | "sass" | "less" | "vue" | "svelte" | "lua" | "swift" | "dart" | "scala" | "gradle" | "dockerfile" | "makefile" | "mk" | "blood" => .Code,
+        // Rotated logs, such as `app.log.1`, and what shells remember.
+        _ => if base.contains(".log") || base.contains("history") { .Log } else { .Text },
+    }
+}
+
+/// What to paint, in this order. They are the same in every style.
+pub fn FileKind.parts(kind: FileKind) -> Vec<Part> {
+    read(match kind {
+        .Text => "L 3.5,5 20,5; L 3.5,9.7 16,9.7; L 3.5,14.3 20,14.3; L 3.5,19 12,19",
+        .Markdown => "L 2.5,18 2.5,6.5 7.5,12.5 12.5,6.5 12.5,18; L 18.7,6.5 18.7,17.5; L 15.7,15 18.7,18 21.7,15",
+        .Log => "N 4.5,5.5 1.9; N 4.5,12 1.9; N 4.5,18.5 1.9; L 9.5,5.5 20.5,5.5; L 9.5,12 17,12; L 9.5,18.5 20.5,18.5",
+        .Code => "L 7.5,6 2.5,12 7.5,18; L 16.5,6 21.5,12 16.5,18; L 13.7,4.5 10.3,19.5",
+        .Shell => "~ T 2.5,4 21.5,20 2.5; R 2.5,4 21.5,20 2.5; L 7,8.5 10.8,12 7,15.5; L 13.5,15.5 17,15.5",
+        .Data => "L 9,3.5 6.5,4.5 6.2,9.5 3,12 6.2,14.5 6.5,19.5 9,20.5; L 15,3.5 17.5,4.5 17.8,9.5 21,12 17.8,14.5 17.5,19.5 15,20.5; N 12,12 1.7",
+        .Config => "L 3,5.5 21,5.5; N 8.5,5.5 2.8; L 3,12 21,12; N 15.5,12 2.8; L 3,18.5 21,18.5; N 9.5,18.5 2.8",
+        .Database => "~ T 4,5 20,19 2.5; P 20,6 19.73,6.72 18.93,7.4 17.66,7.98 16,8.42 14.07,8.7 12,8.8 9.93,8.7 8,8.42 6.34,7.98 5.07,7.4 4.27,6.72 4,6 4.27,5.28 5.07,4.6 6.34,4.02 8,3.58 9.93,3.3 12,3.2 14.07,3.3 16,3.58 17.66,4.02 18.93,4.6 19.73,5.28; L 4,12 4.27,12.72 5.07,13.4 6.34,13.98 8,14.42 9.93,14.7 12,14.8 14.07,14.7 16,14.42 17.66,13.98 18.93,13.4 19.73,12.72 20,12; L 4,18 4.27,18.72 5.07,19.4 6.34,19.98 8,20.42 9.93,20.7 12,20.8 14.07,20.7 16,20.42 17.66,19.98 18.93,19.4 19.73,18.72 20,18; L 4,6 4,18; L 20,6 20,18",
+        .Table => "~ T 3,4 21,9.5 2; R 3,4 21,20 2; L 3,9.5 21,9.5; L 3,14.8 21,14.8; L 10,9.5 10,20",
+        .Document => "L 13.5,2.5 4.5,2.5 4.5,21.5 19.5,21.5 19.5,8.5 13.5,2.5; F 13.5,2.5 19.5,8.5 13.5,8.5; L 8.5,13 15.5,13; L 8.5,17.2 13,17.2",
+        .Image => "R 2.5,4 21.5,20 2.5; N 8,9.2 1.9; F 4.5,18.5 9.5,13 12.5,18.5; F 8.5,18.5 15,9.5 20,18.5",
+        .Video => "~ T 2.5,4 21.5,20 2.5; R 2.5,4 21.5,20 2.5; F 9.3,7.8 16.5,12 9.3,16.2",
+        .Audio => "L 8.5,17.5 8.5,5.5 19,3.5 19,15.5; N 6,17.8 3.1; N 16.5,15.8 3.1",
+        .Archive => "~ T 4,9 20,20.5 2.5; R 2.5,3.5 21.5,9 1.2; L 4.2,9 4.2,20.5 19.8,20.5 19.8,9; L 9.5,13.5 14.5,13.5",
+        .Binary => "~ T 6,6 18,18 2.5; R 6,6 18,18 1.5; L 9.5,2.5 9.5,6; L 9.5,18 9.5,21.5; L 2.5,9.5 6,9.5; L 18,9.5 21.5,9.5; L 14.5,2.5 14.5,6; L 14.5,18 14.5,21.5; L 2.5,14.5 6,14.5; L 18,14.5 21.5,14.5",
+        .Key => "O 7.5,16 4.2; L 10.6,12.9 20,3.5; L 16.5,7 20,10.5",
+        .Git => "L 6.5,7 6.5,17; L 17.5,9 17,12 14.5,13.5 6.5,14; N 6.5,4.8 2.7; N 6.5,19.2 2.7; N 17.5,6.8 2.7",
+        .Docker => "T 4,8 8,11.6; T 10,8 14,11.6; T 16,8 20,11.6; T 10,2.6 14,6.2; T 16,2.6 20,6.2; L 2.5,14.5 21.5,14.5 18,20 6.5,20 2.5,14.5",
+    })
+}
+
+/// The icon as an SVG file, as `Icon.svg` does.
+pub fn FileKind.svg(kind: FileKind, style: Style, size: u64, tint: str) -> str { drawn(kind.parts(), style, size, tint) }

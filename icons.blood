@@ -43,7 +43,11 @@ pub struct Part {
     shape: Shape,
     /// `0xRRGGBB` when it has a colour of its own, and `.None` for yours.
     ink: Option<u32>,
+    /// The soft body behind an outline: paint it with `FAINT` of the opacity of the rest.
+    faint: bool = false,
 }
+
+pub const FAINT: f32 = 0.22
 
 /// `signal` or `soft`, as for a settings file.
 pub fn Style.name(style: Style) -> str {
@@ -72,11 +76,17 @@ pub fn Style.stroke(style: Style, size: f32) -> f32 {
 
 /// What to paint, in this order.
 pub fn Icon.parts(icon: Icon, style: Style) -> Vec<Part> {
+    read(match style { .Signal => signal(icon), .Soft => soft(icon) })
+}
+
+/// The parts that `drawing` says, one after each `;`.
+priv fn read(drawing: str) -> Vec<Part> {
     let out: Vec<Part> = []
     let ink: Option<u32> = .None
-    let drawing: str = match style { .Signal => signal(icon), .Soft => soft(icon) }
     for raw in drawing.split(";") {
         let words: Vec<str> = raw.trim().split(" ")
+        let faint: bool = words[0] == "~"
+        if faint { let _ = words.try_remove(0) }
         let kind: str = words[0].clone()
         if kind == "#" {
             ink = .Some(colour(words[1]))
@@ -96,7 +106,7 @@ pub fn Icon.parts(icon: Icon, style: Style) -> Vec<Part> {
             "T" => .Block { from: points[0], to: points[1], r },
             _ => .Line { points: move points },
         }
-        out.push(Part { shape: move shape, ink })
+        out.push(Part { shape: move shape, ink, faint })
     }
     out
 }
@@ -134,13 +144,15 @@ pub fn Part.outline(part: Part) -> Vec<Point> {
 
 /// The icon as an SVG file of `size` pixels. `tint` is a CSS colour, such as `#d0d0d0` or
 /// `currentColor`: it is written as it is, so it has to be yours.
-pub fn Icon.svg(icon: Icon, style: Style, size: u64, tint: str) -> str {
+pub fn Icon.svg(icon: Icon, style: Style, size: u64, tint: str) -> str { drawn(icon.parts(style), style, size, tint) }
+
+priv fn drawn(parts: [Part], style: Style, size: u64, tint: str) -> str {
     // The width of the lines is for that size, and the coordinates for the square of 24.
     let width: f32 = style.stroke(size.to_f32()) * GRID / std.num.max(size.to_f32(), 1.0)
     let out: str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$size\" height=\"$size\" viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"${short(width)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\">"
-    for part in icon.parts(style) {
+    for part in parts {
         let ink: str = match part.ink { .Some(rgb) => css(rgb), .None => tint.clone() }
-        let paint: str = if part.filled() { "fill=\"$ink\"" } else { "stroke=\"$ink\"" }
+        let paint: str = if part.faint { "fill=\"$ink\" fill-opacity=\"$FAINT\"" } else if part.filled() { "fill=\"$ink\"" } else { "stroke=\"$ink\"" }
         out.push(match part.shape {
             .Line { points } => "<polyline points=\"${listed(points.view_of())}\" $paint/>",
             .Loop { points } | .Fill { points } => "<polygon points=\"${listed(points.view_of())}\" $paint/>",

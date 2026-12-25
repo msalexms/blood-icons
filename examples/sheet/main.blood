@@ -6,7 +6,10 @@ pub fn main() {
     provide { std.sys.Host } {
         let rows: u64 = (icons.ALL.len() + COLUMNS - 1) / COLUMNS
         let width: u64 = COLUMNS * 48 + 16
-        let height: u64 = rows * 2 * 48 + 48
+        let kinds: u64 = icons.FILE_KINDS.len()
+        let file_rows: u64 = (kinds + COLUMNS - 1) / COLUMNS
+        let files_at: u64 = rows * 2 * 48 + 48
+        let height: u64 = files_at + file_rows * 48 + 16
         let out: str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$width\" height=\"$height\"><rect width=\"$width\" height=\"$height\" rx=\"12\" fill=\"#16181d\"/>"
         for s in 0..icons.STYLES.len() {
             for i in 0..icons.ALL.len() {
@@ -14,6 +17,9 @@ pub fn main() {
                 let y: u64 = 16 + (i / COLUMNS + s * rows) * 48 + s * 16
                 out.push("<g transform=\"translate($x $y)\">${icons.ALL[i].svg(icons.STYLES[s], 32, "#d8dade")}</g>")
             }
+        }
+        for i in 0..kinds {
+            out.push("<g transform=\"translate(${20 + i % COLUMNS * 48} ${files_at + i / COLUMNS * 48})\">${icons.FILE_KINDS[i].svg(.Signal, 32, "#d8dade")}</g>")
         }
         out.push("</svg>\n")
         try { std.sys.Stdio.write_out(std.bytes.of_str(out))? } catch { _ => {} }
