@@ -28,3 +28,24 @@ test "a soft body goes behind the outline" {
     assert FileKind.Shell.svg(.Signal, 24, "red").contains("fill=\"red\" fill-opacity=\"0.22\"")
     assert !FileKind.Text.parts()[0].faint
 }
+
+test "flat lines are told apart, to paint them on whole pixels" {
+    let flat: u64 = 0
+    for kind in FILE_KINDS {
+        for part in kind.parts() {
+            if !part.square { continue }
+            let edge: Vec<Point> = part.outline()
+            assert edge.len() == 2 && edge[0].y == edge[1].y && edge[0].x < edge[1].x && !part.filled()
+            flat += 1
+        }
+    }
+    // The four of a text, and three in a log and in a file of settings.
+    assert flat == 10
+    assert FileKind.Text.svg(.Signal, 24, "red").contains("stroke-linecap=\"butt\"")
+}
+
+test "a kind is drawn as wide in every style" {
+    assert FileKind.stroke(10.0) == 1.25 && FileKind.stroke(40.0) == 2.3
+    assert FileKind.stroke(15.0) > Style.Signal.stroke(15.0)
+    assert FileKind.Code.svg(.Signal, 15, "red") == FileKind.Code.svg(.Soft, 15, "red")
+}

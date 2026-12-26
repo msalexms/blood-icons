@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- The flat lines of a text, a log and a file of settings have straight ends, and `Part.square` tells them, to paint them on whole pixels.
+- `FileKind.stroke`: the kinds of file have lines a bit wider than the other icons, the same in every style.
+
 ## 0.2.0
 
 - Icons for 18 kinds of file, and `FileKind.of` to tell them by name.
