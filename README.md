@@ -28,7 +28,7 @@ In your `package.blood`:
 
 ```blood
 deps: [
-    Dep { name: "icons", source: .Git { url: "https://github.com/msalexms/blood-icons", tag: "v0.2.2" } }
+    Dep { name: "icons", source: .Git { url: "https://github.com/msalexms/blood-icons", tag: "v0.2.4" } }
 ]
 ```
 

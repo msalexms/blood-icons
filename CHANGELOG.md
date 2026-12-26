@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4
+
+- `Tunnel` in `Style.Signal` is another drawing: two boxes joined by a line that turns.
+- The circles of `Search`, `Settings` and `Key` are a bit bigger, as wide as the rest of the drawing asks for.
+
 ## 0.2.2
 
 - The flat lines of a text, a log and a file of settings have straight ends, and `Part.square` tells them, to paint them on whole pixels.
