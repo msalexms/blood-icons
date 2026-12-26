@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.3
+
+For Blood 0.0.23. It does the same as 0.2.2, which is the one for Blood 0.0.19.
+
+## 0.2.2
+
+- The flat lines of a text, a log and a file of settings have straight ends, and `Part.square` tells them, to paint them on whole pixels.
+- `FileKind.stroke`: the kinds of file have lines a bit wider than the other icons, the same in every style.
+
 ## 0.2.1
 
 For Blood 0.0.23. It does the same as 0.2.0, which is the one for Blood 0.0.19.

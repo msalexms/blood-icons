@@ -4,6 +4,6 @@ Package {
     src: "."
     entry: "sheet.main"
     deps: [
-        Dep { name: "icons", source: .Git { url: "https://github.com/msalexms/blood-icons", tag: "v0.2.1" } }
+        Dep { name: "icons", source: .Git { url: "https://github.com/msalexms/blood-icons", tag: "v0.2.3" } }
     ]
 }

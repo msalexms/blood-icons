@@ -45,6 +45,9 @@ pub struct Part {
     ink: Option<u32>,
     /// The soft body behind an outline: paint it with `FAINT` of the opacity of the rest.
     faint: bool = false,
+    /// A flat line with straight ends, from left to right. In a small icon paint it as a rectangle on
+    /// whole pixels, or it blurs.
+    square: bool = false,
 }
 
 pub const FAINT: f32 = 0.22
@@ -96,6 +99,7 @@ priv fn read(drawing: str) -> Vec<Part> {
         for i in 1..words.len() { if words[i].contains(",") { points.push(point(words[i])) } }
         let r: f32 = 0.0
         for i in 1..words.len() { if !words[i].contains(",") { r = number(words[i]) } }
+        let square: bool = kind == "B"
         let shape: Shape = match kind {
             "P" => .Loop { points: move points },
             "F" => .Fill { points: move points },
@@ -106,7 +110,7 @@ priv fn read(drawing: str) -> Vec<Part> {
             "T" => .Block { from: points[0], to: points[1], r },
             _ => .Line { points: move points },
         }
-        out.push(Part { shape: move shape, ink, faint })
+        out.push(Part { shape: move shape, ink, faint, square })
     }
     out
 }
@@ -144,15 +148,15 @@ pub fn Part.outline(part: Part) -> Vec<Point> {
 
 /// The icon as an SVG file of `size` pixels. `tint` is a CSS colour, such as `#d0d0d0` or
 /// `currentColor`: it is written as it is, so it has to be yours.
-pub fn Icon.svg(icon: Icon, style: Style, size: u64, tint: str) -> str { drawn(icon.parts(style), style, size, tint) }
+pub fn Icon.svg(icon: Icon, style: Style, size: u64, tint: str) -> str { drawn(icon.parts(style), style.stroke(size.to_f32()), size, tint) }
 
-priv fn drawn(parts: [Part], style: Style, size: u64, tint: str) -> str {
+priv fn drawn(parts: [Part], stroke: f32, size: u64, tint: str) -> str {
     // The width of the lines is for that size, and the coordinates for the square of 24.
-    let width: f32 = style.stroke(size.to_f32()) * GRID / std.num.max(size.to_f32(), 1.0)
+    let width: f32 = stroke * GRID / std.num.max(size.to_f32(), 1.0)
     let out: str = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$size\" height=\"$size\" viewBox=\"0 0 24 24\" fill=\"none\" stroke-width=\"${short(width)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\">"
     for part in parts {
         let ink: str = match part.ink { .Some(rgb) => css(rgb), .None => tint.clone() }
-        let paint: str = if part.faint { "fill=\"$ink\" fill-opacity=\"$FAINT\"" } else if part.filled() { "fill=\"$ink\"" } else { "stroke=\"$ink\"" }
+        let paint: str = if part.faint { "fill=\"$ink\" fill-opacity=\"$FAINT\"" } else if part.filled() { "fill=\"$ink\"" } else if part.square { "stroke=\"$ink\" stroke-linecap=\"butt\"" } else { "stroke=\"$ink\"" }
         out.push(match part.shape {
             .Line { points } => "<polyline points=\"${listed(points.view_of())}\" $paint/>",
             .Loop { points } | .Fill { points } => "<polygon points=\"${listed(points.view_of())}\" $paint/>",

@@ -22,13 +22,13 @@ For terminals, file browsers and editors. You get the shapes, to paint with your
 
 ## Install
 
-Requires Blood 0.0.23. With Blood 0.0.19, use [`v0.2.0`](https://github.com/msalexms/blood-icons/tree/v0.2.0). Blood is pre-alpha, so expect this library to change with it.
+Requires Blood 0.0.23. With Blood 0.0.19, use [`v0.2.2`](https://github.com/msalexms/blood-icons/tree/v0.2.2). Blood is pre-alpha, so expect this library to change with it.
 
 In your `package.blood`:
 
 ```blood
 deps: [
-    Dep { name: "icons", source: .Git { url: "https://github.com/msalexms/blood-icons", tag: "v0.2.1" } }
+    Dep { name: "icons", source: .Git { url: "https://github.com/msalexms/blood-icons", tag: "v0.2.3" } }
 ]
 ```
 
@@ -61,6 +61,7 @@ for part in icons.Icon.Server.parts(.Signal) {
 - Coordinates are in a square of 24 by 24, from its top left corner.
 - `parts` reads the drawing each time: keep the result if you paint on every frame.
 - When a part has an `ink`, use it; otherwise use your own colour. Paint a `faint` one with `FAINT` of its opacity.
+- A `square` part is a flat line with straight ends: in a small icon paint it as a rectangle on whole pixels, so that it is sharp.
 
 ### The picture above
 
@@ -82,6 +83,8 @@ for part in icons.Icon.Server.parts(.Signal) {
 | `FileKind`, `FILE_KINDS`, `FileKind.name` | What a file can be: `Code`, `Shell`, `Image`... |
 | `FileKind.of(name)` | The kind of a file, by its name alone |
 | `FileKind.parts()`, `FileKind.svg(style, size, tint)` | As those of `Icon`; the drawing is the same in both styles |
+| `FileKind.stroke(size)` | How wide to draw the lines of a file |
+| `Part.square` | Whether it is a flat line with straight ends |
 | `Part.faint`, `FAINT` | The soft body behind an outline, and its opacity |
 | `GRID` | The side of the square of the coordinates |
 
