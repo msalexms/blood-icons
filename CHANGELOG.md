@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.5
+
+For Blood 0.0.23. It does the same as 0.2.4, which is the one for Blood 0.0.19.
+
+## 0.2.4
+
+- `Tunnel` in `Style.Signal` is another drawing: two boxes joined by a line that turns.
+- The circles of `Search`, `Settings` and `Key` are a bit bigger, as wide as the rest of the drawing asks for.
+
 ## 0.2.3
 
 For Blood 0.0.23. It does the same as 0.2.2, which is the one for Blood 0.0.19.

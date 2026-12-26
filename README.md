@@ -22,13 +22,13 @@ For terminals, file browsers and editors. You get the shapes, to paint with your
 
 ## Install
 
-Requires Blood 0.0.23. With Blood 0.0.19, use [`v0.2.2`](https://github.com/msalexms/blood-icons/tree/v0.2.2). Blood is pre-alpha, so expect this library to change with it.
+Requires Blood 0.0.23. With Blood 0.0.19, use [`v0.2.4`](https://github.com/msalexms/blood-icons/tree/v0.2.4). Blood is pre-alpha, so expect this library to change with it.
 
 In your `package.blood`:
 
 ```blood
 deps: [
-    Dep { name: "icons", source: .Git { url: "https://github.com/msalexms/blood-icons", tag: "v0.2.3" } }
+    Dep { name: "icons", source: .Git { url: "https://github.com/msalexms/blood-icons", tag: "v0.2.5" } }
 ]
 ```
 
